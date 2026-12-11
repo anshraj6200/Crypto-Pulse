@@ -1,3 +1,4 @@
+
 # Crypto Pulse: Automated Crypto API Pipeline + Live Dashboard
 
 This project started as a Jupyter notebook that pulled CoinMarketCap data in a loop, appended it with pandas and plotted it with seaborn. It is now a full-stack app:
@@ -85,3 +86,4 @@ Automate API Extraction ... .ipynb       # the original notebook analysis
 ## Tech stack
 
 Python, Flask, SQLite, Requests, vanilla JavaScript, Chart.js, CSS (with no build step).
+
