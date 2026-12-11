@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crypto Pulse · Live Market Pipeline</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23338ced'/><path d='M4 18h6l3-8 5 14 3-8h7' stroke='white' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <!-- ============================== HEADER ============================== -->
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" class="brand-mark" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M4 18h6l3-8 5 14 3-8h7"/></svg>
+      <div>
+        <h1>Crypto Pulse</h1>
+        <p class="sub">Automated API pipeline · live market dashboard</p>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <span class="live-pill" id="livePill"><span class="dot"></span><span id="liveText">Connecting…</span></span>
+      <span class="chip" id="providerChip" title="Data source">—</span>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="countdown" id="countdown" title="Next automatic pipeline run">
+        <svg viewBox="0 0 36 36"><circle class="track" cx="18" cy="18" r="15"/><circle class="ring" id="countdownRing" cx="18" cy="18" r="15"/></svg>
+        <span id="countdownText">--</span>
+      </div>
+      <button class="btn primary" id="fetchBtn" title="Run the pipeline now (R)">
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 4v5h-5"/></svg><span>Fetch now</span>
+      </button>
+      <button class="btn icon" id="pauseBtn" title="Pause / resume scheduled runs">
+        <svg viewBox="0 0 24 24" id="pauseIcon"><path d="M9 5v14M15 5v14"/></svg>
+      </button>
+      <a class="btn icon" href="/api/export.csv" title="Download all collected snapshots as CSV">
+        <svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
+      </a>
+      <button class="btn icon" id="themeBtn" title="Toggle light / dark theme">
+        <svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============================== TICKER ============================== -->
+  <div class="ticker" aria-label="Live prices"><div class="ticker-track" id="tickerTrack"></div></div>
+
+  <main class="wrap">
+    <!-- ============================== KPIs ============================== -->
+    <section class="kpis" id="kpis">
+      <article class="card kpi">
+        <h3>Tracked market cap</h3>
+        <div class="kpi-value" id="kpiMcap">—</div>
+        <div class="kpi-foot" id="kpiMcapChg">—</div>
+      </article>
+      <article class="card kpi">
+        <h3>24h volume</h3>
+        <div class="kpi-value" id="kpiVol">—</div>
+        <div class="kpi-foot muted" id="kpiVolFoot">—</div>
+      </article>
+      <article class="card kpi">
+        <h3>BTC dominance</h3>
+        <div class="kpi-value" id="kpiDom">—</div>
+        <div class="kpi-foot muted" id="kpiDomFoot">of tracked market cap</div>
+      </article>
+      <article class="card kpi">
+        <h3>Market breadth (24h)</h3>
+        <div class="kpi-value" id="kpiBreadth">—</div>
+        <div class="breadth-bar"><span id="breadthFill"></span></div>
+      </article>
+      <article class="card kpi">
+        <h3>Pipeline</h3>
+        <div class="kpi-value" id="kpiRows">—</div>
+        <div class="kpi-foot muted" id="kpiRuns">—</div>
+      </article>
+    </section>
+
+    <!-- ========================= PRICE + MOVERS ========================= -->
+    <section class="grid-main">
+      <article class="card chart-card">
+        <div class="card-head">
+          <div class="coin-select">
+            <button class="coin-picker" id="coinPickerBtn" aria-haspopup="listbox">
+              <span class="coin-ico" id="mainCoinIcon"></span>
+              <span><strong id="mainCoinName">—</strong> <span class="muted" id="mainCoinSym"></span></span>
+              <svg viewBox="0 0 24 24" class="caret"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="picker-menu" id="coinPickerMenu" role="listbox" hidden>
+              <input type="search" placeholder="Search coin…" id="coinPickerSearch">
+              <ul id="coinPickerList"></ul>
+            </div>
+          </div>
+          <div class="seg" id="rangeSeg">
+            <button data-h="1">1H</button><button data-h="6">6H</button><button data-h="24" class="on">24H</button><button data-h="0">All</button>
+          </div>
+        </div>
+        <div class="price-head">
+          <span class="big-price" id="mainPrice">—</span>
+          <span class="delta" id="mainDelta"></span>
+          <span class="muted small" id="mainRangeNote"></span>
+        </div>
+        <div class="chart-box tall"><canvas id="priceChart" aria-label="Price history chart"></canvas></div>
+        <p class="chart-empty" id="priceEmpty" hidden>Collecting data… the pipeline needs a few runs to draw a history.</p>
+      </article>
+
+      <aside class="side">
+        <article class="card">
+          <div class="card-head"><h2>Top movers · 24h</h2></div>
+          <div class="movers">
+            <div><h4 class="up-h">▲ Gainers</h4><ul id="gainers"></ul></div>
+            <div><h4 class="down-h">▼ Losers</h4><ul id="losers"></ul></div>
+          </div>
+        </article>
+        <article class="card">
+          <div class="card-head"><h2>Market-cap share</h2></div>
+          <div class="dom-bar" id="domBar"></div>
+          <ul class="legend" id="domLegend"></ul>
+        </article>
+        <article class="card">
+          <div class="card-head"><h2>Converter</h2></div>
+          <div class="converter">
+            <input type="number" id="convAmount" value="1" min="0" step="any" aria-label="Amount">
+            <select id="convCoin" aria-label="Coin"></select>
+            <div class="conv-eq">=</div>
+            <div class="conv-out" id="convOut">—</div>
+          </div>
+        </article>
+      </aside>
+    </section>
+
+    <!-- ============================ HEATMAP ============================ -->
+    <section class="card">
+      <div class="card-head">
+        <h2>Market heatmap <span class="muted small">· tile size = market cap, colour = % change</span></h2>
+        <div class="seg" id="heatSeg">
+          <button data-k="pct_1h">1h</button><button data-k="pct_24h" class="on">24h</button><button data-k="pct_7d">7d</button><button data-k="pct_30d">30d</button>
+        </div>
+      </div>
+      <div class="heatmap" id="heatmap"></div>
+      <div class="heat-legend"><span id="heatMin"></span><div class="heat-scale"></div><span id="heatMax"></span></div>
+    </section>
+
+    <!-- ========================== PERFORMANCE ========================== -->
+    <section class="card">
+      <div class="card-head">
+        <h2>Performance across horizons <span class="muted small">· average of every collected snapshot</span></h2>
+        <div class="seg" id="perfView"><button data-v="chart" class="on">Chart</button><button data-v="table">Table</button></div>
+      </div>
+      <div class="chips" id="perfChips"></div>
+      <div class="chart-box" id="perfChartBox"><canvas id="perfChart" aria-label="Percent change by horizon"></canvas></div>
+      <div class="table-scroll" id="perfTableBox" hidden><table class="mini" id="perfTable"></table></div>
+    </section>
+
+    <!-- ============================ MARKETS ============================ -->
+    <section class="card">
+      <div class="card-head wrap-head">
+        <h2>Markets</h2>
+        <div class="table-tools">
+          <div class="seg" id="filterSeg">
+            <button data-f="all" class="on">All</button><button data-f="watch">★ Watchlist</button><button data-f="gain">Gainers</button><button data-f="lose">Losers</button>
+          </div>
+          <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" id="search" placeholder="Search name or symbol  ( / )"></label>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="markets" id="markets">
+          <thead><tr>
+            <th></th>
+            <th data-s="rank" class="num">#</th>
+            <th data-s="name">Coin</th>
+            <th data-s="price" class="num">Price</th>
+            <th data-s="pct_1h" class="num">1h</th>
+            <th data-s="pct_24h" class="num">24h</th>
+            <th data-s="pct_7d" class="num">7d</th>
+            <th data-s="market_cap" class="num">Market cap</th>
+            <th data-s="volume_24h" class="num">Volume 24h</th>
+            <th class="num">Trend</th>
+          </tr></thead>
+          <tbody id="marketsBody"></tbody>
+        </table>
+      </div>
+      <p class="muted small empty-note" id="marketsEmpty" hidden>No coins match.</p>
+    </section>
+
+    <!-- ============================ PIPELINE ============================ -->
+    <section class="card">
+      <div class="card-head"><h2>Data pipeline</h2><span class="muted small" id="pipeMeta"></span></div>
+      <div class="pipeline" id="pipeline">
+        <div class="stage" data-st="extract"><div class="stage-ico">⇣</div><b>Extract</b><span>REST API call</span></div>
+        <div class="flow"><i></i></div>
+        <div class="stage" data-st="transform"><div class="stage-ico">⟲</div><b>Transform</b><span>normalise · clean</span></div>
+        <div class="flow"><i></i></div>
+        <div class="stage" data-st="load"><div class="stage-ico">▤</div><b>Load</b><span>append to SQLite</span></div>
+        <div class="flow"><i></i></div>
+        <div class="stage" data-st="viz"><div class="stage-ico">◔</div><b>Visualise</b><span>push to browsers</span></div>
+      </div>
+      <div class="table-scroll">
+        <table class="mini" id="runLog">
+          <thead><tr><th>Run</th><th>Time</th><th>Trigger</th><th>Status</th><th class="num">Coins</th><th class="num">Duration</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="foot">
+      Built from the <em>Automating Crypto Website API Pull</em> notebook · Python · Flask · SQLite · Chart.js ·
+      <kbd>R</kbd> fetch · <kbd>/</kbd> search · <kbd>Esc</kbd> close
+    </footer>
+  </main>
+
+  <!-- =========================== COIN DRAWER =========================== -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="dName">
+    <div class="drawer-head">
+      <span class="coin-ico lg" id="dIcon"></span>
+      <div><h2 id="dName">—</h2><span class="muted" id="dSym"></span></div>
+      <button class="btn icon star-btn" id="dStar" title="Add to watchlist">☆</button>
+      <button class="btn icon" id="dClose" title="Close (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="price-head"><span class="big-price" id="dPrice">—</span><span class="delta" id="dDelta"></span></div>
+    <div class="chart-box"><canvas id="dChart" aria-label="Coin price history"></canvas></div>
+    <div class="stat-grid" id="dStats"></div>
+    <h3 class="sec">Change by horizon</h3>
+    <div class="hbars" id="dBars"></div>
+    <h3 class="sec">Supply</h3>
+    <div class="supply" id="dSupply"></div>
+  </aside>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="/static/vendor/chart.umd.min.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
